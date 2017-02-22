@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <title>HTML5 Demo: getUserMedia (Treehouse Blog)</title>
   <link rel="stylesheet" href="getusermedia.css">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="MobileOptimized" content="width" />
+  <meta name="HandheldFriendly" content="true" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
 <body>
   <div id="video-container">
-    <video id="camera-stream" width="500" autoplay></video>
+    <video id="camera-stream" width="100%" autoplay></video>
   </div>
+  <p class="text-center">
+    <button class="shutter">Take photo</button>
+  </p>
   <script src="getusermedia.js"></script>
 </body>
 </html>
