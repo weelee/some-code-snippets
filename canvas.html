@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>HTML5 Canvas Image</title>
+  <title>HTML5 Canvas Image Manipulation</title>
   <meta name="MobileOptimized" content="width" />
   <meta name="HandheldFriendly" content="true" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,6 +19,22 @@ body
 {
   margin: 0;
   font-family: 'Questrial', Arial, Helvetica, sans-serif;
+}
+
+label
+{
+  font-weight: bold;
+}
+
+input
+{
+  font-size: 14px;
+  font-family: monospace;
+  color: #50575a;
+  border-style: none;
+  border-color: #a0a7af;
+  border-width: 2px;
+  border-bottom-style: dotted;
 }
 
 .fillheight
@@ -49,12 +65,16 @@ body
 .container-img
 {
   position: relative;
+  overflow: hidden;
+  border-style: solid;
+  border-width: 1px;
+  border-color: #d0d7df;
 }
 
 .guide-img
 {
   background-repeat: no-repeat;
-  background-size: auto;
+  background-size: contain;
   background-position: 50% 0%;
   position: absolute;
   width: 100%;
@@ -91,12 +111,6 @@ body
 
 .canvas-img
 {
-  width: 100%;
-  max-width: 480px;
-  max-height: 480px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: #d0d7df;
   display: block;
   margin: 0 auto;
 }
@@ -156,16 +170,49 @@ body
       </form>
     </div>
 
-    <div class="step-2" style="display:none;">
+    <div class="step-2">
       <div class="container-img">
         <canvas class="canvas-img" id="canvas-img" height="320"></canvas>
         <div class="guide-img" style="background-image:url('img/imageguide.png');"></div>
       </div>
+
       <div>&nbsp;</div>
+      <form class="form">
+
+        <div class="form-group">
+          <label for="scale-img">Scale:</label>
+          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.1">
+          <button class="ticker dec" for="scale-img">-</button>
+          <button class="ticker inc" for="scale-img">+</button>
+        </div>
+
+        <div class="form-group">
+          <label for="offx-img">X offset:</label>
+          <input class="step-ticker" id="offx-img" name="offx-img" value="" step="1">
+          <button class="ticker dec" for="offx-img">&larr;</button>
+          <button class="ticker inc" for="offx-img">&rarr;</button>
+        </div>
+
+        <div class="form-group">
+          <label for="offy-img">Y offset:</label>
+          <input class="step-ticker" id="offy-img" name="offy-img" value="" step="1">
+          <button class="ticker dec" for="offy-img">&uarr;</button>
+          <button class="ticker inc" for="offy-img">&darr;</button>
+        </div>
+
+        <div class="form-group">
+          <label for="rotate-img">Rotate:</label>
+          <input class="step-ticker" id="rotate-img" name="rotate-img" value="0" step="1">
+          <button class="ticker dec" for="rotate-img"><span style="display:inline-block; transform:rotate(-30deg);">&#8634;</span></button>
+          <button class="ticker inc" for="rotate-img"><span style="display:inline-block; transform:rotate(30deg);">&#8635;</span></button>
+        </div>
+
+      </form>
     </div>
 
     <div class="step-3" style="display:none;">
-      <div class="btn-block text-center">&dArr; Save</div>
+      <div>&nbsp;</div>
+      <a class="btn-block text-center" id="save-img">&dArr; Save</a>
       <div>&nbsp;</div>
     </div>
 
@@ -180,6 +227,24 @@ body
   </div>
 
   <script>
+$.fn.tickerWireUp = function (options) {
+  var input = this;
+  var settings = $.extend ({}, options);
+  var step = parseFloat ($(input).attr ('step'));
+  var ticker = $('.ticker[for="' + $(input).attr ('id') + '"]');
+  var inputval;
+  $(ticker).each (function (index, item) {
+    $(item).on ("click.ticker", function (clickevent) {
+      clickevent.preventDefault ();
+      inputval = parseFloat ($(input).val ());
+      if ($(item).hasClass ("dec")) { inputval -= step; }
+      if ($(item).hasClass ("inc")) { inputval += step; }
+      $(input).val (inputval);
+      $(input).trigger ("change");
+    });
+  });
+};
+
 /* https://www.html5rocks.com/en/tutorials/file/dndfiles/ */
 // Check for the various File API support.
 if (!window.File || !window.FileReader || !window.FileList || !window.Blob) {
@@ -193,22 +258,59 @@ function imageDetails (img)
   console.log ('height: ' + img.height);
 }
 
+/* http://stackoverflow.com/questions/6198771/drawing-image-in-canvas-at-an-angle-without-rotating-the-canvas */
+function canvasifyImage (image)
+{
+  var angle = parseFloat ($('#rotate-img').val ());
+  var offscreenCanvas = document.createElement ('canvas');
+  var offscreenCtx = offscreenCanvas.getContext ('2d');
+
+  var size = Math.max (image.width, image.height) * 1.33;
+  offscreenCanvas.width = size;
+  offscreenCanvas.height = size;
+
+  offscreenCtx.translate (size / 2, size / 2);
+  offscreenCtx.rotate (angle * Math.PI / 180);
+  offscreenCtx.drawImage (image, -(image.width / 2), -(image.height / 2));
+
+  return offscreenCanvas;
+}
+
 function drawImageOnCanvas (sx, sy, sw, sh, cx, cy, iw, ih)
 {
+  var scale = parseFloat ($('#scale-img').val ());
+  var isScale = $('#scale-img').attr ('scale');
+  var offx = parseInt ($('#offx-img').val ());
+  var offy = parseInt ($('#offy-img').val ());
   var img = document.getElementById ('uploaded-img');
-imageDetails (img);
+  var image = canvasifyImage (img);
   var canvas = document.getElementById ('canvas-img');
   var context = canvas.getContext ('2d');
   context.clearRect (0, 0, canvas.width, canvas.height);
-  if (sx === undefined) { sx = 0; }
-  if (sy === undefined) { sy = 0; }
-  if (sw === undefined) { sw = img.width; }
-  if (sh === undefined) { sh = img.height; }
-  if (cx === undefined) { cx = 0; }
-  if (cy === undefined) { cy = 0; }
-  if (iw === undefined) { iw = img.width; }
-  if (ih === undefined) { ih = img.height; }
-  context.drawImage (img, sx, sy, sw, sh, cx, cy, iw, ih);
+  var midx = (canvas.width > image.width * scale) ? (canvas.width - image.width * scale) / -2 : (image.width * scale - canvas.width) / -2;
+  var midy = (canvas.height > image.height * scale) ? (canvas.height - image.height * scale) / -2 : (image.height * scale - canvas.height) / -2;
+  if (isNaN (offx) || isScale === "1") { $('#offx-img').val (midx); }
+  if (isNaN (offy) || isScale === "1") { $('#offy-img').val (midy); }
+  if (sx == undefined || sx == null) { sx = 0; }
+  if (sy == undefined || sy == null) { sy = 0; }
+  if (sw == undefined || sw == null) { sw = image.width; }
+  if (sh == undefined || sh == null) { sh = image.height; }
+  if (cx == undefined || cx == null) { cx = isNaN (offx) ? midx : offx; }
+  if (cy == undefined || cy == null) { cy = isNaN (offy) ? midy : offy; }
+  if (iw == undefined || iw == null) { iw = image.width * scale; }
+  if (ih == undefined || ih == null) { ih = image.height * scale; }
+  context.drawImage (image, sx, sy, sw, sh, cx, cy, iw, ih);
+  console.log ("org: " + img.width * scale + " " + img.height * scale);
+  console.log ("drw: " + image.width * scale + " " + image.height * scale);
+  console.log (sx + ',' + sy + ',' + sw + ',' + sh + ',' + cx + ',' + cy + ',' + iw + ',' + ih);
+}
+
+function clearFields ()
+{
+  $('#scale-img').val ("1.0");
+  $('#offx-img').val ('');
+  $('#offy-img').val ('');
+  $('#rotate-img').val ("0");
 }
 
 function handleFileSelect (evt) {
@@ -229,9 +331,10 @@ function handleFileSelect (evt) {
         var img = document.getElementById ('uploaded-img');
         img.src = event.target.result;
         setTimeout (function () {
+          clearFields ();
           drawImageOnCanvas ();
         }, 1);
-        $('.step-2').css ({ 'display': "", });
+        // $('.step-2').css ({ 'display': "", });
         $('.step-3').css ({ 'display': "", });
         setCanvasSize ();
       };
@@ -247,13 +350,15 @@ document.getElementById ('input-file').addEventListener ('change', handleFileSel
 function setCanvasSize ()
 {
   var width = $('.container-img').innerWidth ();
-  var height = width * 16 / 9;
+  // var height = width * 16 / 9;
+  var height = width * 4 / 3;
   $('.canvas-img').attr ({
     'width': width,
     'height': height,
   });
 }
 
+/* event listeners */
 $(window).on ("load.setCanvasSize", function () { 
   setCanvasSize (); 
 })
@@ -262,6 +367,39 @@ $(window).on ("resize.redrawCanvas", function () {
   setCanvasSize ();
   drawImageOnCanvas ();
 });
+
+if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
+if (window.offxTimeout !== undefined) { clearTimeout (window.offxTimeout); }
+if (window.offyTimeout !== undefined) { clearTimeout (window.offyTimeout); }
+
+$('#scale-img').on ("keyup.updateImg change.updateImg", function () {
+  $('#scale-img').attr ({ 'scale': "1", });
+  scaleTimeout = setTimeout (function () {
+    drawImageOnCanvas ();
+    $('#scale-img').attr ({ 'scale': "", });
+  }, 499);
+});
+
+$('#offx-img').on ("keyup.updateImg change.updateImg", function () {
+  offxTimeout = setTimeout (function () {
+    drawImageOnCanvas ();
+  }, 499);
+});
+
+$('#offy-img').on ("keyup.updateImg change.updateImg", function () {
+  offyTimeout = setTimeout (function () {
+    drawImageOnCanvas ();
+  }, 499);
+});
+
+$('#rotate-img').on ("keyup.updateImg change.updateImg", function () {
+  offyTimeout = setTimeout (function () {
+    drawImageOnCanvas ();
+  }, 499);
+});
+
+$('.step-ticker').each (function (index, item) { $(item).tickerWireUp (); });
+
 </script>
 
 </body>
