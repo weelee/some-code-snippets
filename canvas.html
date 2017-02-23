@@ -240,7 +240,7 @@ $.fn.tickerWireUp = function (options) {
       if ($(item).hasClass ("dec")) { inputval -= step; }
       if ($(item).hasClass ("inc")) { inputval += step; }
       $(input).val (inputval);
-      $(input).trigger ("change");
+      $(input).trigger ("change.updateImg");
     });
   });
 };
@@ -289,20 +289,17 @@ function drawImageOnCanvas (sx, sy, sw, sh, cx, cy, iw, ih)
   context.clearRect (0, 0, canvas.width, canvas.height);
   var midx = (canvas.width > image.width * scale) ? (canvas.width - image.width * scale) / -2 : (image.width * scale - canvas.width) / -2;
   var midy = (canvas.height > image.height * scale) ? (canvas.height - image.height * scale) / -2 : (image.height * scale - canvas.height) / -2;
-  if (isNaN (offx) || isScale === "1") { $('#offx-img').val (midx); }
-  if (isNaN (offy) || isScale === "1") { $('#offy-img').val (midy); }
+  if (isNaN (offx) || isScale === "1") { $('#offx-img').val (midx); offx = midx; }
+  if (isNaN (offy) || isScale === "1") { $('#offy-img').val (midy); offy = midy; }
   if (sx == undefined || sx == null) { sx = 0; }
   if (sy == undefined || sy == null) { sy = 0; }
   if (sw == undefined || sw == null) { sw = image.width; }
   if (sh == undefined || sh == null) { sh = image.height; }
-  if (cx == undefined || cx == null) { cx = isNaN (offx) ? midx : offx; }
-  if (cy == undefined || cy == null) { cy = isNaN (offy) ? midy : offy; }
+  if (cx == undefined || cx == null) { cx = offx; }
+  if (cy == undefined || cy == null) { cy = offy; }
   if (iw == undefined || iw == null) { iw = image.width * scale; }
   if (ih == undefined || ih == null) { ih = image.height * scale; }
   context.drawImage (image, sx, sy, sw, sh, cx, cy, iw, ih);
-  console.log ("org: " + img.width * scale + " " + img.height * scale);
-  console.log ("drw: " + image.width * scale + " " + image.height * scale);
-  console.log (sx + ',' + sy + ',' + sw + ',' + sh + ',' + cx + ',' + cy + ',' + iw + ',' + ih);
 }
 
 function clearFields ()
