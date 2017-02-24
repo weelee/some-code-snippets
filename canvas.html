@@ -164,7 +164,7 @@ input
           <label for="input-camera" class="btn-block text-center">+ Camera</label>
         </div-->
         <div class="form-group">
-          <input class="input-hidden -js-source-img" id="input-file" type="file" accept="image/*">
+          <input class="input-hidden -js-source-img" id="input-file" type="file" accept="image/jpeg">
           <label for="input-file" class="btn-block text-center">+ Photo</label>
         </div>
       </form>
@@ -176,33 +176,35 @@ input
         <div class="guide-img" style="background-image:url('img/imageguide.png');"></div>
       </div>
 
+      <p>Orientation: <span id="label-ori"></span></p>
+
       <div>&nbsp;</div>
       <form class="form">
 
         <div class="form-group">
           <label for="scale-img">Scale:</label>
-          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.1">
+          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.0125">
           <button class="ticker dec" for="scale-img">-</button>
           <button class="ticker inc" for="scale-img">+</button>
         </div>
 
         <div class="form-group">
           <label for="offx-img">X offset:</label>
-          <input class="step-ticker" id="offx-img" name="offx-img" value="" step="1">
+          <input class="step-ticker" id="offx-img" name="offx-img" value="0" step="1">
           <button class="ticker dec" for="offx-img">&larr;</button>
           <button class="ticker inc" for="offx-img">&rarr;</button>
         </div>
 
         <div class="form-group">
           <label for="offy-img">Y offset:</label>
-          <input class="step-ticker" id="offy-img" name="offy-img" value="" step="1">
+          <input class="step-ticker" id="offy-img" name="offy-img" value="0" step="1">
           <button class="ticker dec" for="offy-img">&uarr;</button>
           <button class="ticker inc" for="offy-img">&darr;</button>
         </div>
 
         <div class="form-group">
           <label for="rotate-img">Rotate:</label>
-          <input class="step-ticker" id="rotate-img" name="rotate-img" value="0" step="1">
+          <input class="step-ticker" id="rotate-img" name="rotate-img" value="0" step="1">&deg;
           <button class="ticker dec" for="rotate-img"><span style="display:inline-block; transform:rotate(-30deg);">&#8634;</span></button>
           <button class="ticker inc" for="rotate-img"><span style="display:inline-block; transform:rotate(30deg);">&#8635;</span></button>
         </div>
@@ -259,56 +261,118 @@ function imageDetails (img)
 }
 
 /* http://stackoverflow.com/questions/6198771/drawing-image-in-canvas-at-an-angle-without-rotating-the-canvas */
-function canvasifyImage (image)
+function canvasifyImage (image, framecanvas)
 {
+  var firstLoad = ($('#scale-img').attr ('load') == "1") ? true : false;
+  var scale;
+
+  /* set scale to fit image */
+  if (firstLoad === true)
+  {
+    var framemin = Math.max (framecanvas.width, framecanvas.height);
+    var imagemin = Math.max (image.width, image.height);
+    scale = framemin / imagemin;
+    $('#scale-img').attr ({ 'load': "", });
+    $('#scale-img').val (scale);
+  }
+  else
+  {
+    scale = parseFloat ($('#scale-img').val ());
+  }
+
+  var offx = parseInt ($('#offx-img').val ());
+  var offy = parseInt ($('#offy-img').val ());
   var angle = parseFloat ($('#rotate-img').val ());
+  var imgrotate = parseInt ($('#uploaded-img').attr ('rotate'));
+
+  var imageCanvas = document.createElement ('canvas');
+  imageCanvas.width = image.width * scale;
+  imageCanvas.height = image.height * scale;
+  var imageContext = imageCanvas.getContext ('2d');
+  // imageContext.drawImage (image, 0, 0, image.width, image.height, offx, offy, imageCanvas.width, imageCanvas.height);
+  if (imgrotate !== 0)
+  {
+    imageContext.translate (imageCanvas.width / 2, imageCanvas.height / 2);
+    imageContext.rotate (imgrotate * Math.PI / 180);
+    imageContext.translate (imageCanvas.width / -2, imageCanvas.height / -2);
+  }
+  imageContext.drawImage (image, 0, 0, image.width, image.height, offx, offy, imageCanvas.width, imageCanvas.height);
+
   var offscreenCanvas = document.createElement ('canvas');
   var offscreenCtx = offscreenCanvas.getContext ('2d');
-
-  var size = Math.max (image.width, image.height) * 1.33;
+  var size = Math.max (imageCanvas.width, imageCanvas.height) * 1.33;
   offscreenCanvas.width = size;
   offscreenCanvas.height = size;
 
   offscreenCtx.translate (size / 2, size / 2);
   offscreenCtx.rotate (angle * Math.PI / 180);
-  offscreenCtx.drawImage (image, -(image.width / 2), -(image.height / 2));
+
+  offscreenCtx.drawImage (imageCanvas, -(imageCanvas.width / 2), -(imageCanvas.height / 2));
 
   return offscreenCanvas;
 }
 
-function drawImageOnCanvas (sx, sy, sw, sh, cx, cy, iw, ih)
+function drawImageOnCanvas ()
 {
-  var scale = parseFloat ($('#scale-img').val ());
-  var isScale = $('#scale-img').attr ('scale');
-  var offx = parseInt ($('#offx-img').val ());
-  var offy = parseInt ($('#offy-img').val ());
   var img = document.getElementById ('uploaded-img');
-  var image = canvasifyImage (img);
   var canvas = document.getElementById ('canvas-img');
+  var image = canvasifyImage (img, canvas);
   var context = canvas.getContext ('2d');
   context.clearRect (0, 0, canvas.width, canvas.height);
-  var midx = (canvas.width > image.width * scale) ? (canvas.width - image.width * scale) / -2 : (image.width * scale - canvas.width) / -2;
-  var midy = (canvas.height > image.height * scale) ? (canvas.height - image.height * scale) / -2 : (image.height * scale - canvas.height) / -2;
-  if (isNaN (offx) || isScale === "1") { $('#offx-img').val (midx); offx = midx; }
-  if (isNaN (offy) || isScale === "1") { $('#offy-img').val (midy); offy = midy; }
-  if (sx == undefined || sx == null) { sx = 0; }
-  if (sy == undefined || sy == null) { sy = 0; }
-  if (sw == undefined || sw == null) { sw = image.width; }
-  if (sh == undefined || sh == null) { sh = image.height; }
-  if (cx == undefined || cx == null) { cx = offx; }
-  if (cy == undefined || cy == null) { cy = offy; }
-  if (iw == undefined || iw == null) { iw = image.width * scale; }
-  if (ih == undefined || ih == null) { ih = image.height * scale; }
-  context.drawImage (image, sx, sy, sw, sh, cx, cy, iw, ih);
+  context.save ();
+  context.translate (canvas.width / 2, canvas.height / 2);
+  ix = (image.width) / -2;
+  iy = (image.width) / -2;
+  context.drawImage (image, ix, iy);
+  context.restore ();
 }
 
 function clearFields ()
 {
   $('#scale-img').val ("1.0");
-  $('#offx-img').val ('');
-  $('#offy-img').val ('');
+  $('#scale-img').attr ({ 'load': "1", });
+  $('#offx-img').val ("0");
+  $('#offy-img').val ("0");
   $('#rotate-img').val ("0");
 }
+
+/* http://stackoverflow.com/questions/7584794/accessing-jpeg-exif-rotation-data-in-javascript-on-the-client-side */
+function getOrientation (file, callback) 
+{
+  var reader = new FileReader ();
+  reader.onload = function (readevent) 
+  {
+    var view = new DataView (readevent.target.result);
+    if (view.getUint16 (0, false) != 0xFFD8) { return callback(-2); }
+    var length = view.byteLength, offset = 2;
+    while (offset < length) 
+    {
+      var marker = view.getUint16(offset, false);
+      offset += 2;
+      if (marker == 0xFFE1) 
+      {
+        if (view.getUint32(offset += 2, false) != 0x45786966) { return callback (-1); }
+        var little = view.getUint16 (offset += 6, false) == 0x4949;
+        offset += view.getUint32 (offset + 4, little);
+        var tags = view.getUint16 (offset, little);
+        offset += 2;
+        for (var i = 0; i < tags; i++)
+        {
+          if (view.getUint16 (offset + (i * 12), little) == 0x0112)
+          {
+            return callback(view.getUint16(offset + (i * 12) + 8, little));
+          }
+        }
+      }
+      else if ((marker & 0xFF00) != 0xFF00) { break; }
+      else { offset += view.getUint16(offset, false); }
+    }
+    return callback (-1);
+  };
+
+  reader.readAsArrayBuffer (file);
+}
+
 
 function handleFileSelect (evt) {
   var files = evt.target.files;
@@ -327,10 +391,35 @@ function handleFileSelect (evt) {
         // Render thumbnail.
         var img = document.getElementById ('uploaded-img');
         img.src = event.target.result;
+        getOrientation (files[0], function (orientation) {
+          $('#uploaded-img').attr ({ 'orientation': orientation, });
+          switch (orientation)
+          {
+            case -1:
+            case 1:
+            default:
+              $('#uploaded-img').attr ({ 'rotate': "0", });
+              break;
+
+            case 3:
+              $('#uploaded-img').attr ({ 'rotate': "180", });
+              break;
+
+            case 6:
+              $('#uploaded-img').attr ({ 'rotate': "90", });
+              break;
+
+            case 8:
+              $('#uploaded-img').attr ({ 'rotate': "-90", });
+              break;
+          }
+          $('#label-ori').html (orientation);
+        });
+
         setTimeout (function () {
           clearFields ();
           drawImageOnCanvas ();
-        }, 1);
+        }, 999);
         // $('.step-2').css ({ 'display': "", });
         $('.step-3').css ({ 'display': "", });
         setCanvasSize ();
@@ -365,34 +454,34 @@ $(window).on ("resize.redrawCanvas", function () {
   drawImageOnCanvas ();
 });
 
-if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
-if (window.offxTimeout !== undefined) { clearTimeout (window.offxTimeout); }
-if (window.offyTimeout !== undefined) { clearTimeout (window.offyTimeout); }
+window.updateDelay = 333;
 
 $('#scale-img').on ("keyup.updateImg change.updateImg", function () {
-  $('#scale-img').attr ({ 'scale': "1", });
+  if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
   scaleTimeout = setTimeout (function () {
     drawImageOnCanvas ();
-    $('#scale-img').attr ({ 'scale': "", });
-  }, 499);
+  }, window.updateDelay);
 });
 
 $('#offx-img').on ("keyup.updateImg change.updateImg", function () {
+  if (window.offxTimeout !== undefined) { clearTimeout (window.offxTimeout); }
   offxTimeout = setTimeout (function () {
     drawImageOnCanvas ();
-  }, 499);
+  }, window.updateDelay);
 });
 
 $('#offy-img').on ("keyup.updateImg change.updateImg", function () {
+  if (window.offyTimeout !== undefined) { clearTimeout (window.offyTimeout); }
   offyTimeout = setTimeout (function () {
     drawImageOnCanvas ();
-  }, 499);
+  }, window.updateDelay);
 });
 
 $('#rotate-img').on ("keyup.updateImg change.updateImg", function () {
-  offyTimeout = setTimeout (function () {
+  if (window.rotateTimeout !== undefined) { clearTimeout (window.rotateTimeout); }
+  rotateTimeout = setTimeout (function () {
     drawImageOnCanvas ();
-  }, 499);
+  }, window.updateDelay);
 });
 
 $('.step-ticker').each (function (index, item) { $(item).tickerWireUp (); });
