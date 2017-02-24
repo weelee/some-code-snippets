@@ -176,14 +176,15 @@ input
         <div class="guide-img" style="background-image:url('img/imageguide.png');"></div>
       </div>
 
-      <p>Orientation: <span id="label-ori"></span></p>
+      <div>Orientation: <span id="label-ori"></span></div>
+      <div>Scale: <span id="label-scale"></span></div>
 
       <div>&nbsp;</div>
       <form class="form">
 
         <div class="form-group">
           <label for="scale-img">Scale:</label>
-          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.0125">
+          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.01">
           <button class="ticker dec" for="scale-img">-</button>
           <button class="ticker inc" for="scale-img">+</button>
         </div>
@@ -254,60 +255,73 @@ if (!window.File || !window.FileReader || !window.FileList || !window.Blob) {
   exit ();
 }
 
-function imageDetails (img)
-{
-  console.log ('width: ' + img.width);
-  console.log ('height: ' + img.height);
-}
-
 /* http://stackoverflow.com/questions/6198771/drawing-image-in-canvas-at-an-angle-without-rotating-the-canvas */
 function canvasifyImage (image, framecanvas)
 {
   var firstLoad = ($('#scale-img').attr ('load') == "1") ? true : false;
   var scale;
 
+  var offx = parseInt ($('#offx-img').val ());
+  var offy = parseInt ($('#offy-img').val ());
+  var angle = parseFloat ($('#rotate-img').val ());
+  var imgrotate = parseInt ($('#uploaded-img').attr ('rotate'));
+
   /* set scale to fit image */
   if (firstLoad === true)
   {
-    var framemin = Math.max (framecanvas.width, framecanvas.height);
-    var imagemin = Math.max (image.width, image.height);
-    scale = framemin / imagemin;
+    if (imgrotate == 0 || imgrotate == 180) scale = framecanvas.height / image.height;
+    else { scale = framecanvas.width / image.height; }
     $('#scale-img').attr ({ 'load': "", });
     $('#scale-img').val (scale);
+    $('#label-scale').html (scale);
   }
   else
   {
     scale = parseFloat ($('#scale-img').val ());
   }
 
-  var offx = parseInt ($('#offx-img').val ());
-  var offy = parseInt ($('#offy-img').val ());
-  var angle = parseFloat ($('#rotate-img').val ());
-  var imgrotate = parseInt ($('#uploaded-img').attr ('rotate'));
-
   var imageCanvas = document.createElement ('canvas');
-  imageCanvas.width = image.width * scale;
-  imageCanvas.height = image.height * scale;
+  imageCanvas.width = (imgrotate == 0 || imgrotate == 180) ? image.width * scale : image.height * scale;
+  imageCanvas.height = (imgrotate == 0 || imgrotate == 180) ? image.height * scale : image.width * scale;
   var imageContext = imageCanvas.getContext ('2d');
-  // imageContext.drawImage (image, 0, 0, image.width, image.height, offx, offy, imageCanvas.width, imageCanvas.height);
+
   if (imgrotate !== 0)
   {
+    imageContext.save ();
     imageContext.translate (imageCanvas.width / 2, imageCanvas.height / 2);
     imageContext.rotate (imgrotate * Math.PI / 180);
-    imageContext.translate (imageCanvas.width / -2, imageCanvas.height / -2);
+
+    if (imgrotate !== 180)
+    {
+      imageContext.translate (imageCanvas.height / -2, imageCanvas.width / -2);
+      imageContext.drawImage (image, 0, 0, image.width, image.height, 0, 0, imageCanvas.height, imageCanvas.width);
+    }
+    else
+    {
+      imageContext.translate (imageCanvas.width / -2, imageCanvas.height / -2);
+      imageContext.drawImage (image, 0, 0, image.width, image.height, 0, 0, imageCanvas.width, imageCanvas.height);
+    }
+    
+    imageContext.restore ();
   }
-  imageContext.drawImage (image, 0, 0, image.width, image.height, offx, offy, imageCanvas.width, imageCanvas.height);
+  else
+  {
+    imageContext.drawImage (image, 0, 0, image.width, image.height, 0, 0, imageCanvas.width, imageCanvas.height);
+  }
+
+  // imageContext.strokeStyle = "#f00";
+  // imageContext.strokeRect (0, 0, imageCanvas.width, imageCanvas.height);
 
   var offscreenCanvas = document.createElement ('canvas');
   var offscreenCtx = offscreenCanvas.getContext ('2d');
-  var size = Math.max (imageCanvas.width, imageCanvas.height) * 1.33;
-  offscreenCanvas.width = size;
-  offscreenCanvas.height = size;
-
-  offscreenCtx.translate (size / 2, size / 2);
+  var size = Math.max (imageCanvas.width, imageCanvas.height);
+  offscreenCanvas.width = size * 1.33333;
+  offscreenCanvas.height = size * 1.33333;
+  offscreenCtx.save ();
+  offscreenCtx.translate (size * 1.33333 / 2 + offx, size * 1.33333 / 2 + offy);
   offscreenCtx.rotate (angle * Math.PI / 180);
-
   offscreenCtx.drawImage (imageCanvas, -(imageCanvas.width / 2), -(imageCanvas.height / 2));
+  offscreenCtx.restore ();
 
   return offscreenCanvas;
 }
