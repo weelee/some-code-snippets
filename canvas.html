@@ -224,9 +224,9 @@ input
           <label for="rotate-img">Mask:</label>
           <select id="mask-sel" name="mask-sel" value="">
             <option value="">- select -</option>
-            <option value="img/maska.png">Mask 1.</option>
-            <option value="img/maskd.png">Mask (B)</option>
-            <option value="img/maskv.png">Mask 三</option>
+            <option value="vader">Darth</option>
+            <option value="dredd">Judge</option>
+            <option value="vendt">Fawkes</option>
           </select>
         </div>
 
@@ -244,10 +244,12 @@ input
 
   <div class="hide" id="element-placeholder">
     <img id="uploaded-img">
-    <img id="mask-img">
   </div>
 
   <div class="preload-img" id="preload-placeholder">
+    <img id="vader" src="img/maska.png" />
+    <img id="dredd" src="img/maskd.png" />
+    <img id="vendt" src="img/maskv.png" />
   </div>
 
   <script>
@@ -359,16 +361,18 @@ function drawMaskOnCanvas ()
   var val = $('#mask-sel').val ();
   if (val !== "")
   {
-    $('#mask-img').attr ({ 'src': val, });
-    var mask = document.getElementById ('mask-img');
+    var mask = document.getElementById (val);
     var canvas = document.getElementById ('canvas-img');
     var context = canvas.getContext ('2d');
     if (mask.width == 0 || mask.height == 0)
     {
       alert ("PROBLEM: mask image not loaded");
     }
-    context.drawImage (mask, 0, 0, mask.width, mask.height, 0, 0, canvas.width, canvas.height);
-    updateDownload ();
+    else
+    {
+      context.drawImage (mask, 0, 0, mask.width, mask.height, 0, 0, canvas.width, canvas.height);
+      updateDownload ();
+    }
   }
 }
 
@@ -528,21 +532,6 @@ function showguide ()
 /* event listeners */
 // document.getElementById ('input-camera').addEventListener ('change', handleFileSelect, false);
 document.getElementById ('input-file').addEventListener ('change', handleFileSelect, false);
-
-/* preload mask images */
-$(document).ready (function () {
-  $('#mask-sel').find ("option").each (function (index, item) {
-    if ($(item).attr ('value') !== "")
-    {
-      var img = $('<img>')
-      $(img).attr ({ 
-        'src': $(item).attr ('value'), 
-        'id': "mask-" + index, 
-      });
-      $(img).appendTo ($('#preload-placeholder'));
-    }
-  });
-});
 
 $(window).on ("load.setCanvasSize", function () { 
   setCanvasSize (); 
