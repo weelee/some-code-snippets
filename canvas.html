@@ -542,45 +542,44 @@ $(window).on ("load.setCanvasSize", function () {
 $(window).on ("resize.redrawCanvas", function () {
   setCanvasSize ();
   drawImageOnCanvas ();
+  drawMaskOnCanvas ();
 });
 
 window.updateDelay = 333;
 
-/*$('#save-img').on ("click.canvaSavImg", function (clickevent) {
-  var canvas = document.getElementById ('canvas-img');
-  var dataUrl = canvas.toDataURL ('image/jpeg');
-  $('#save-img').attr ({ 'href': dataUrl, });
-});*/
-
 $('#scale-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
-  scaleTimeout = setTimeout (function () {
+  window.scaleTimeout = setTimeout (function () {
     showguide ();
     drawImageOnCanvas ();
+    drawMaskOnCanvas ();
   }, window.updateDelay);
 });
 
 $('#offx-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.offxTimeout !== undefined) { clearTimeout (window.offxTimeout); }
-  offxTimeout = setTimeout (function () {
+  window.offxTimeout = setTimeout (function () {
     showguide ();
     drawImageOnCanvas ();
+    drawMaskOnCanvas ();
   }, window.updateDelay);
 });
 
 $('#offy-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.offyTimeout !== undefined) { clearTimeout (window.offyTimeout); }
-  offyTimeout = setTimeout (function () {
+  window.offyTimeout = setTimeout (function () {
     showguide ();
     drawImageOnCanvas ();
+    drawMaskOnCanvas ();
   }, window.updateDelay);
 });
 
 $('#rotate-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.rotateTimeout !== undefined) { clearTimeout (window.rotateTimeout); }
-  rotateTimeout = setTimeout (function () {
+  window.rotateTimeout = setTimeout (function () {
     showguide ();
     drawImageOnCanvas ();
+    drawMaskOnCanvas ();
   }, window.updateDelay);
 });
 
