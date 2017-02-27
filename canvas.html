@@ -363,6 +363,10 @@ function drawMaskOnCanvas ()
     var mask = document.getElementById ('mask-img');
     var canvas = document.getElementById ('canvas-img');
     var context = canvas.getContext ('2d');
+    if (mask.width == 0 || mask.height == 0)
+    {
+      alert ("PROBLEM: mask image not loaded");
+    }
     context.drawImage (mask, 0, 0, mask.width, mask.height, 0, 0, canvas.width, canvas.height);
     updateDownload ();
   }
