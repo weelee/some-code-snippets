@@ -145,8 +145,9 @@ input
 
 .preload-img
 {
-  width: 0;
-  height: 0;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
 }
 
@@ -186,28 +187,28 @@ input
 
         <div class="form-group">
           <label for="scale-img">Scale:</label>
-          <input class="step-ticker" id="scale-img" name="scale-img" value="1.0" step="0.01">
+          <input class="step-ticker" id="scale-img" name="scale-img" size="7" value="1.0" step="0.01">
           <button class="ticker dec" for="scale-img">-</button>
           <button class="ticker inc" for="scale-img">+</button>
         </div>
 
         <div class="form-group">
           <label for="offx-img">X offset:</label>
-          <input class="step-ticker" id="offx-img" name="offx-img" value="0" step="1">
+          <input class="step-ticker" id="offx-img" name="offx-img" size="7" value="0" step="1">
           <button class="ticker dec" for="offx-img">&larr;</button>
           <button class="ticker inc" for="offx-img">&rarr;</button>
         </div>
 
         <div class="form-group">
           <label for="offy-img">Y offset:</label>
-          <input class="step-ticker" id="offy-img" name="offy-img" value="0" step="1">
+          <input class="step-ticker" id="offy-img" name="offy-img" size="7" value="0" step="1">
           <button class="ticker dec" for="offy-img">&uarr;</button>
           <button class="ticker inc" for="offy-img">&darr;</button>
         </div>
 
         <div class="form-group">
           <label for="rotate-img">Rotate:</label>
-          <input class="step-ticker" id="rotate-img" name="rotate-img" value="0" step="1">&deg;
+          <input class="step-ticker" id="rotate-img" name="rotate-img" size="7" value="0" step="1">&deg;
           <button class="ticker dec" for="rotate-img"><span style="display:inline-block; transform:rotate(-30deg);">&#8634;</span></button>
           <button class="ticker inc" for="rotate-img"><span style="display:inline-block; transform:rotate(30deg);">&#8635;</span></button>
         </div>
