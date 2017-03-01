@@ -46,6 +46,13 @@ input
   height: auto;
 }
 
+.abs-topleft
+{
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
 .header,
 .content
 {
@@ -155,6 +162,13 @@ input
   overflow: hidden;
 }
 
+.h-flip
+{
+  -webkit-transform:rotateY(180deg); /* Safari and Chrome */
+  -moz-transform:rotateY(180deg); /* Firefox */
+  transform: rotateY(180deg);
+}
+
   </style>
   <script src="https://code.jquery.com/jquery-1.12.4.min.js" integrity="sha256-ZosEbRLbNQzLpnKIkEdrPv7lOy9C27hHQ+Xp8a4MxAQ=" crossorigin="anonymous"></script>
 </head>
@@ -179,16 +193,31 @@ input
           <input class="input-hidden -js-source-img" id="input-file" type="file" accept="image/jpeg">
           <label for="input-file" class="btn-block text-center">+ Photo</label>
         </div>
-    </div>
 
-    <div class="step-2" style="display:none;">
-      <div class="container-img">
-        <canvas class="canvas-img" id="canvas-img" height="320"></canvas>
-        <div id="guide-img" class="guide-img" style="background-image:url('img/imageguide.png');"></div>
+        <div class="container-img">
+          <canvas class="canvas-img" id="canvas-img" height="320"></canvas>
+          <video class="canvas-img abs-topleft h-flip hide" id="video-img" height="320" autoplay></video>
+          <div id="guide-img" class="guide-img" style="background-image:url('img/imageguide.png');"></div>
+        </div>
+
+        <span id="diag"></span>
+        <div>&nbsp;</div>
+
+        <div class="form-group">
+          <label for="rotate-img">Mask:</label>
+          <select id="mask-sel" name="mask-sel" value="">
+            <option value="">- select -</option>
+            <option value="vader">Darth</option>
+            <option value="dredd">Judge</option>
+            <option value="vendt">Fawkes</option>
+            <option value="optms">Standard</option>
+            <option value="optmo">Attack</option>
+          </select>
+        </div>
+
       </div>
 
-      <div>&nbsp;</div>
-
+      <div class="step-2" style="display:none;">
         <div class="form-group">
           <label for="scale-img">Scale:</label>
           <input class="step-ticker" id="scale-img" name="scale-img" size="7" value="1.0" step="0.01">
@@ -220,16 +249,6 @@ input
       </div>
 
       <div class="step-3" style="display:none;">
-        <div class="form-group">
-          <label for="rotate-img">Mask:</label>
-          <select id="mask-sel" name="mask-sel" value="">
-            <option value="">- select -</option>
-            <option value="vader">Darth</option>
-            <option value="dredd">Judge</option>
-            <option value="vendt">Fawkes</option>
-          </select>
-        </div>
-
         <div>&nbsp;</div>
         <a class="btn-block text-center" id="save-img" download="canvasphoto.jpg" target="_blank">&dArr; Save</a>
         <div>&nbsp;</div>
@@ -250,6 +269,8 @@ input
     <img id="vader" src="img/maska.png" />
     <img id="dredd" src="img/maskd.png" />
     <img id="vendt" src="img/maskv.png" />
+    <img id="optms" src="img/masks.png" />
+    <img id="optmo" src="img/masko.png" />
   </div>
 
   <script>
@@ -276,6 +297,58 @@ $.fn.tickerWireUp = function (options) {
 if (!window.File || !window.FileReader || !window.FileList || !window.Blob) {
   alert ('The File APIs are not fully supported in this browser.');
   exit ();
+}
+
+/* use getUserMedia for browsers that support it */
+function userMedia () {
+  return navigator.getUserMedia = navigator.getUserMedia || navigator.webkitGetUserMedia || navigator.mozGetUserMedia || navigator.msGetUserMedia || null;
+}
+
+function startLiveVideoFeed ()
+{
+  navigator.getUserMedia (
+  // Constraints
+  {
+    video: true,
+    audio: false,
+  },
+
+  // Success Callback
+  function (localMediaStream) {
+    // Get a reference to the video element on the page.
+    var vid = document.getElementById ('video-img');
+
+    // Create an object URL for the video stream and use this 
+    // to set the video source.
+    vid.src = window.URL.createObjectURL (localMediaStream);
+    showVideo ();
+    window.stream = localMediaStream;
+  },
+
+  // Error Callback
+  function (err) {
+    // Log the error to the console.
+    alert ('The following error occurred when trying to use getUserMedia: ' + err.name + ", " + err.message);
+  }
+  );
+}
+
+function stopLiveVideoFeed ()
+{
+  if (window.stream !== undefined)
+  {
+    window.stream.getVideoTracks()[0].stop();
+  }
+}
+
+function showVideo ()
+{
+  $('#video-img').removeClass ("hide");
+}
+
+function hideVideo ()
+{
+  $('#video-img').addClass ("hide");
 }
 
 /* http://stackoverflow.com/questions/6198771/drawing-image-in-canvas-at-an-angle-without-rotating-the-canvas */
@@ -392,6 +465,17 @@ function drawImageOnCanvas ()
   updateDownload ();
 }
 
+function drawVideoOnCanvas ()
+{
+  var video = document.getElementById ('video-img');
+  var canvas = document.getElementById ('canvas-img');
+  var context = canvas.getContext ('2d');
+  context.clearRect (0, 0, canvas.width, canvas.height);
+  context.drawImage (video, 0, 0, video.videoWidth, video.videoHeight, 0, 0, canvas.width, canvas.height);
+  updateDownload ();
+  $('#diag').html ('video w:' + video.videoWidth + ' h:' + video.videoHeight);
+}
+
 function clearFields ()
 {
   $('#scale-img').val ("1.0");
@@ -484,6 +568,8 @@ function handleFileSelect (evt) {
         setTimeout (function () {
           clearFields ();
           showguide ();
+          stopLiveVideoFeed ();
+          hideVideo ();
           drawImageOnCanvas ();
         }, 999);
         $('.step-2').css ({ 'display': "", });
@@ -529,6 +615,22 @@ function showguide ()
   $('#guide-img').styleUnhide ();
 }
 
+function showMask ()
+{
+  var maskfile;
+  var maskid = $('#mask-sel').val ();
+  if (maskid === "")
+  {
+    maskfile = "img/imageguide.png";
+  }
+  else
+  {
+    maskfile = $('img#' + maskid).attr ('src');
+  }
+
+  $('#guide-img').css ({ 'background-image': "url('" + maskfile + "')", });
+}
+
 /* event listeners */
 // document.getElementById ('input-camera').addEventListener ('change', handleFileSelect, false);
 document.getElementById ('input-file').addEventListener ('change', handleFileSelect, false);
@@ -545,49 +647,74 @@ $(window).on ("resize.redrawCanvas", function () {
 
 window.updateDelay = 333;
 
+function updateCanvas ()
+{
+  if ($('#mask-sel').val () == "")
+  {
+    showguide ();
+  }
+
+  drawImageOnCanvas ();
+  drawMaskOnCanvas ();
+}
+
 $('#scale-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
   window.scaleTimeout = setTimeout (function () {
-    showguide ();
-    drawImageOnCanvas ();
-    drawMaskOnCanvas ();
+    updateCanvas ();
   }, window.updateDelay);
 });
 
 $('#offx-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.offxTimeout !== undefined) { clearTimeout (window.offxTimeout); }
   window.offxTimeout = setTimeout (function () {
-    showguide ();
-    drawImageOnCanvas ();
-    drawMaskOnCanvas ();
+    updateCanvas ();
   }, window.updateDelay);
 });
 
 $('#offy-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.offyTimeout !== undefined) { clearTimeout (window.offyTimeout); }
   window.offyTimeout = setTimeout (function () {
-    showguide ();
-    drawImageOnCanvas ();
-    drawMaskOnCanvas ();
+    updateCanvas ();
   }, window.updateDelay);
 });
 
 $('#rotate-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.rotateTimeout !== undefined) { clearTimeout (window.rotateTimeout); }
   window.rotateTimeout = setTimeout (function () {
-    showguide ();
-    drawImageOnCanvas ();
-    drawMaskOnCanvas ();
+    updateCanvas ();
   }, window.updateDelay);
 });
 
 $('.step-ticker').each (function (index, item) { $(item).tickerWireUp (); });
 
 $('#mask-sel').on ("change.maskSel", function () {
-  hideguide ();
+  showguide ();
+  showMask ();
   drawImageOnCanvas ();
+
+  if ($('#mask-sel').val () === "")
+  {
+    $('.step-3').styleHide ();
+  }
+  else
+  {
+    $('.step-3').styleUnhide ();
+  }
+});
+
+$('#save-img').on ("click.saveImg", function (clickevent) {
+  if (!$('#video-img').hasClass ("hide"))
+  {
+    drawVideoOnCanvas ();
+  }
   drawMaskOnCanvas ();
 });
+
+if (userMedia ())
+{
+  startLiveVideoFeed ();
+}
 
 </script>
 
