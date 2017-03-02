@@ -53,6 +53,11 @@ input
   left: 0;
 }
 
+.fullwidth
+{
+  width: 100%;
+}
+
 .header,
 .content
 {
@@ -162,11 +167,13 @@ input
   overflow: hidden;
 }
 
-.h-flip
+.h-flip-centre
 {
-  -webkit-transform:rotateY(180deg); /* Safari and Chrome */
-  -moz-transform:rotateY(180deg); /* Firefox */
-  transform: rotateY(180deg);
+  left: 50%;
+  -webkit-transform: translateX(-50%) rotateY(180deg); /* Safari and Chrome */
+  -moz-transform: translateX(-50%) rotateY(180deg); /* Firefox */
+  -ms-transform: translateX(-50%) rotateY(180deg); /* IE */
+  transform: translateX(-50%) rotateY(180deg); /* Good browsers */
 }
 
   </style>
@@ -191,12 +198,15 @@ input
         </div-->
         <div class="form-group">
           <input class="input-hidden -js-source-img" id="input-file" type="file" accept="image/jpeg">
-          <label for="input-file" class="btn-block text-center">+ Photo</label>
+          <label id="addphoto" for="input-file" class="btn-block text-center">+ Photo</label>
+          <a id="reset" class="btn-block text-center" style="display:none;">&#9747; Reset</a>
         </div>
 
         <div class="container-img">
-          <canvas class="canvas-img" id="canvas-img" height="320"></canvas>
-          <video class="canvas-img abs-topleft h-flip hide" id="video-img" height="320" autoplay></video>
+          <canvas class="canvas-img" id="canvas-img"></canvas>
+          <div class="canvas-img abs-topleft fullwidth">
+            <video class="video-feed abs-topleft h-flip-centre" id="video-img" style="display:none;" autoplay></video>
+          </div>
           <div id="guide-img" class="guide-img" style="background-image:url('img/imageguide.png');"></div>
         </div>
 
@@ -206,12 +216,16 @@ input
         <div class="form-group">
           <label for="rotate-img">Mask:</label>
           <select id="mask-sel" name="mask-sel" value="">
-            <option value="">- select -</option>
+            <option value="guide">- select -</option>
             <option value="vader">Darth</option>
+            <option value="kylor">Ren</option>
             <option value="dredd">Judge</option>
             <option value="vendt">Fawkes</option>
             <option value="optms">Standard</option>
             <option value="optmo">Attack</option>
+            <option value="stark">Stark</option>
+            <option value="chrom">Chrome</option>
+            <option value="roboc">Murphy</option>
           </select>
         </div>
 
@@ -266,14 +280,26 @@ input
   </div>
 
   <div class="preload-img" id="preload-placeholder">
+    <img id="guide" src="img/imageguide.png" />
     <img id="vader" src="img/maska.png" />
+    <img id="kylor" src="img/maskr.png" />
     <img id="dredd" src="img/maskd.png" />
     <img id="vendt" src="img/maskv.png" />
     <img id="optms" src="img/masks.png" />
     <img id="optmo" src="img/masko.png" />
+    <img id="stark" src="img/maskt.png" />
+    <img id="chrom" src="img/maskg.png" />
+    <img id="roboc" src="img/maskx.png" />
   </div>
 
   <script>
+/* https://www.html5rocks.com/en/tutorials/file/dndfiles/ */
+// Check for the various File API support.
+if (!window.File || !window.FileReader || !window.FileList || !window.Blob) {
+  alert ('Your browser does not fully support the functions required to run this application.');
+  exit ();
+}
+
 $.fn.tickerWireUp = function (options) {
   var input = this;
   var settings = $.extend ({}, options);
@@ -292,12 +318,17 @@ $.fn.tickerWireUp = function (options) {
   });
 };
 
-/* https://www.html5rocks.com/en/tutorials/file/dndfiles/ */
-// Check for the various File API support.
-if (!window.File || !window.FileReader || !window.FileList || !window.Blob) {
-  alert ('The File APIs are not fully supported in this browser.');
-  exit ();
-}
+$.fn.styleHide = function (options) {
+  var element = this;
+  var settings = $.extend ({}, options);
+  $(element).css ({ 'display': "none", });
+};
+
+$.fn.styleUnhide = function (options) {
+  var element = this;
+  var settings = $.extend ({}, options);
+  $(element).css ({ 'display': "", });
+};
 
 /* use getUserMedia for browsers that support it */
 function userMedia () {
@@ -306,6 +337,8 @@ function userMedia () {
 
 function startLiveVideoFeed ()
 {
+  if (userMedia () == null) { return false; }
+
   navigator.getUserMedia (
   // Constraints
   {
@@ -343,12 +376,12 @@ function stopLiveVideoFeed ()
 
 function showVideo ()
 {
-  $('#video-img').removeClass ("hide");
+  $('#video-img').styleUnhide ();
 }
 
 function hideVideo ()
 {
-  $('#video-img').addClass ("hide");
+  $('#video-img').styleHide ();
 }
 
 /* http://stackoverflow.com/questions/6198771/drawing-image-in-canvas-at-an-angle-without-rotating-the-canvas */
@@ -449,13 +482,20 @@ function drawMaskOnCanvas ()
   }
 }
 
-function drawImageOnCanvas ()
+function clearCanvas ()
 {
-  var img = document.getElementById ('uploaded-img');
   var canvas = document.getElementById ('canvas-img');
-  var image = canvasifyImage (img, canvas);
   var context = canvas.getContext ('2d');
   context.clearRect (0, 0, canvas.width, canvas.height);
+}
+
+function drawImageOnCanvas ()
+{
+  clearCanvas ();
+  var canvas = document.getElementById ('canvas-img');
+  var img = document.getElementById ('uploaded-img');
+  var image = canvasifyImage (img, canvas);
+  var context = canvas.getContext ('2d');
   context.save ();
   context.translate (canvas.width / 2, canvas.height / 2);
   ix = (image.width) / -2;
@@ -465,24 +505,24 @@ function drawImageOnCanvas ()
   updateDownload ();
 }
 
-function drawVideoOnCanvas ()
+function hidePhotoButton ()
 {
-  var video = document.getElementById ('video-img');
-  var canvas = document.getElementById ('canvas-img');
-  var context = canvas.getContext ('2d');
-  context.clearRect (0, 0, canvas.width, canvas.height);
-  context.drawImage (video, 0, 0, video.videoWidth, video.videoHeight, 0, 0, canvas.width, canvas.height);
-  updateDownload ();
-  $('#diag').html ('video w:' + video.videoWidth + ' h:' + video.videoHeight);
+  $('#addphoto').styleHide ();
 }
 
-function clearFields ()
+function showPhotoButton ()
 {
-  $('#scale-img').val ("1.0");
-  $('#scale-img').attr ({ 'load': "1", });
-  $('#offx-img').val ("0");
-  $('#offy-img').val ("0");
-  $('#rotate-img').val ("0");
+  $('#addphoto').styleUnhide ();
+}
+
+function showReset ()
+{
+  $('#reset').styleUnhide ();
+}
+
+function hideReset ()
+{
+  $('#reset').styleHide ();
 }
 
 /* http://stackoverflow.com/questions/7584794/accessing-jpeg-exif-rotation-data-in-javascript-on-the-client-side */
@@ -570,6 +610,8 @@ function handleFileSelect (evt) {
           showguide ();
           stopLiveVideoFeed ();
           hideVideo ();
+          hidePhotoButton ();
+          showReset ();
           drawImageOnCanvas ();
         }, 999);
         $('.step-2').css ({ 'display': "", });
@@ -593,17 +635,27 @@ function setCanvasSize ()
   });
 }
 
-$.fn.styleHide = function (options) {
-  var element = this;
-  var settings = $.extend ({}, options);
-  $(element).css ({ 'display': "none", });
-};
+function drawVideoOnCanvas ()
+{
+  clearCanvas ();
+  var video = document.getElementById ('video-img');
+  var canvas = document.getElementById ('canvas-img');
+  var context = canvas.getContext ('2d');
+  var ratio = video.videoHeight / canvas.height;
+  var startx = (video.videoWidth / ratio - canvas.width) / -2;
+  context.drawImage (video, 0, 0, video.videoWidth, video.videoHeight, startx, 0, video.videoWidth / ratio, canvas.height);
+  updateDownload ();
+}
 
-$.fn.styleUnhide = function (options) {
-  var element = this;
-  var settings = $.extend ({}, options);
-  $(element).css ({ 'display': "", });
-};
+function setVideoSize ()
+{
+  var width = $('.container-img').innerWidth ();
+  // var height = width * 16 / 9;
+  var height = width * 4 / 3;
+  $('#video-img').attr ({ 
+    'height': height,
+  });
+}
 
 function hideguide ()
 {
@@ -631,22 +683,6 @@ function showMask ()
   $('#guide-img').css ({ 'background-image': "url('" + maskfile + "')", });
 }
 
-/* event listeners */
-// document.getElementById ('input-camera').addEventListener ('change', handleFileSelect, false);
-document.getElementById ('input-file').addEventListener ('change', handleFileSelect, false);
-
-$(window).on ("load.setCanvasSize", function () { 
-  setCanvasSize (); 
-})
-
-$(window).on ("resize.redrawCanvas", function () {
-  setCanvasSize ();
-  drawImageOnCanvas ();
-  drawMaskOnCanvas ();
-});
-
-window.updateDelay = 333;
-
 function updateCanvas ()
 {
   if ($('#mask-sel').val () == "")
@@ -657,6 +693,47 @@ function updateCanvas ()
   drawImageOnCanvas ();
   drawMaskOnCanvas ();
 }
+
+function clearUploadedImg ()
+{
+  $('#uploaded-img').attr ({ 'src': null, });
+}
+
+function clearFields ()
+{
+  $('#scale-img').val ("1.0");
+  $('#scale-img').attr ({ 'load': "1", });
+  $('#offx-img').val ("0");
+  $('#offy-img').val ("0");
+  $('#rotate-img').val ("0");
+  $('#mask-sel').val ("");
+  $('#input-file').val ("");
+}
+
+
+/* event listeners */
+$('#reset').on ("click.reset", function (clickevent) {
+  clearFields ();
+  clearCanvas ();
+  hideReset ();
+  clearUploadedImg ();
+  showPhotoButton ();
+  showVideo ();
+  startLiveVideoFeed ();
+  $('.step-2').hide ();
+});
+
+$(window).on ("load.setCanvasSize", function () { 
+  setCanvasSize ();
+  setVideoSize ();
+})
+
+$(window).on ("resize.redrawCanvas", function () {
+  setCanvasSize ();
+  setVideoSize ();
+  drawImageOnCanvas ();
+  drawMaskOnCanvas ();
+});
 
 $('#scale-img').on ("keyup.updateImg change.updateImg", function () {
   if (window.scaleTimeout !== undefined) { clearTimeout (window.scaleTimeout); }
@@ -704,17 +781,18 @@ $('#mask-sel').on ("change.maskSel", function () {
 });
 
 $('#save-img').on ("click.saveImg", function (clickevent) {
-  if (!$('#video-img').hasClass ("hide"))
+  if ($('#video-img').css ('display') !== "none")
   {
     drawVideoOnCanvas ();
   }
   drawMaskOnCanvas ();
 });
 
-if (userMedia ())
-{
-  startLiveVideoFeed ();
-}
+window.updateDelay = 333;
+
+document.getElementById ('input-file').addEventListener ('change', handleFileSelect, false);
+
+startLiveVideoFeed ();
 
 </script>
 
