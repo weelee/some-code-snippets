@@ -53,6 +53,15 @@ input
   left: 0;
 }
 
+.abs-deadcentre
+{
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
 .fullwidth
 {
   width: 100%;
@@ -176,6 +185,72 @@ input
   transform: translateX(-50%) rotateY(180deg); /* Good browsers */
 }
 
+#photo-controls .control {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  background-color: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.5);
+  color: rgba(255,255,255,0.5);
+  border-style: solid;
+  border-width: 1px;
+  border-radius: 8px;
+  text-align: center;
+  line-height: 50px;
+}
+
+#photo-controls .control:hover {
+  background-color: rgba(255,255,255,0.33);
+}
+
+#photo-controls #ctrl-up
+{
+  top: -140px;
+  left: -25px;
+}
+
+#photo-controls #ctrl-right
+{
+  top: -25px;
+  right: -125px;
+}
+
+#photo-controls #ctrl-down
+{
+  bottom: -140px;
+  left: -25px;
+}
+
+#photo-controls #ctrl-left
+{
+  bottom: -25px;
+  left: -125px;
+}
+
+#photo-controls #ctrl-ccw
+{
+  bottom: -175px;
+  left: -125px;
+}
+
+#photo-controls #ctrl-cw
+{
+  bottom: -175px;
+  right: -125px;
+}
+
+#photo-controls #ctrl-inc
+{
+  top: -175px;
+  right: -125px;
+}
+
+#photo-controls #ctrl-dec
+{
+  top: -175px;
+  left: -125px;
+}
+
   </style>
   <script src="https://code.jquery.com/jquery-1.12.4.min.js" integrity="sha256-ZosEbRLbNQzLpnKIkEdrPv7lOy9C27hHQ+Xp8a4MxAQ=" crossorigin="anonymous"></script>
 </head>
@@ -208,6 +283,16 @@ input
             <video class="video-feed abs-topleft h-flip-centre" id="video-img" style="display:none;" autoplay></video>
           </div>
           <div id="guide-img" class="guide-img" style="background-image:url('img/imageguide.png');"></div>
+          <div class="step-2 abs-deadcentre photo-controls" id="photo-controls" style="display:none;">
+            <div class="control ticker dec" for="offy-img" id="ctrl-up">&uarr;</div>
+            <div class="control ticker inc" for="offx-img" id="ctrl-right">&rarr;</div>
+            <div class="control ticker inc" for="offy-img" id="ctrl-down">&darr;</div>
+            <div class="control ticker dec" for="offx-img" id="ctrl-left">&larr;</div>
+            <div class="control ticker inc" for="rotate-img" id="ctrl-cw">&#10558;</div>
+            <div class="control ticker dec" for="rotate-img" id="ctrl-ccw">&#10559;</div>
+            <div class="control ticker inc" for="scale-img" id="ctrl-inc">+</div>
+            <div class="control ticker dec" for="scale-img" id="ctrl-dec">-</div>
+          </div>
         </div>
 
         <span id="diag"></span>
@@ -224,6 +309,7 @@ input
             <option value="optms">Standard</option>
             <option value="optmo">Attack</option>
             <option value="stark">Stark</option>
+            <option value="storm">Storm</option>
             <option value="chrom">Chrome</option>
             <option value="roboc">Murphy</option>
           </select>
@@ -231,7 +317,7 @@ input
 
       </div>
 
-      <div class="step-2" style="display:none;">
+      <div class="hide" style="display:none;">
         <div class="form-group">
           <label for="scale-img">Scale:</label>
           <input class="step-ticker" id="scale-img" name="scale-img" size="7" value="1.0" step="0.01">
@@ -289,6 +375,7 @@ input
     <img id="optmo" src="img/masko.png" />
     <img id="stark" src="img/maskt.png" />
     <img id="chrom" src="img/maskg.png" />
+    <img id="storm" src="img/maskm.png" />
     <img id="roboc" src="img/maskx.png" />
   </div>
 
@@ -465,7 +552,7 @@ function updateDownload ()
 function drawMaskOnCanvas ()
 {
   var val = $('#mask-sel').val ();
-  if (val !== "")
+  if (val != null)
   {
     var mask = document.getElementById (val);
     var canvas = document.getElementById ('canvas-img');
